@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:16
+    container_name: habitos-db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-habitos_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - habitos-network
+
+  backend:
+    build: ./backend
+    container_name: habitos-backend
+    restart: always
+    ports:
+      - "4000:3000"
+    environment:
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-habitos_db}
+      JWT_SECRET: ${JWT_SECRET:-supersecretkey}
+    depends_on:
+      - db
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    networks:
+      - habitos-network
+
+  frontend:
+    build: ./frontend
+    container_name: habitos-frontend
+    restart: always
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_BASE_URL: http://localhost:4000
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - habitos-network
+
+networks:
+  habitos-network:
+    driver: bridge
